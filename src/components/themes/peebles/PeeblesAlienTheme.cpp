@@ -181,7 +181,7 @@ void PeeblesAlienTheme::drawTabBar(const GfxRenderer& renderer, Rect rect, const
   int currentX = rect.x + PeeblesAlienMetrics::values.contentSidePadding;
 
   if (selected) {
-    renderer.fillRoundedRect(rect.x, rect.y, rect.width, rect.height, cornerRadius, Color::LightGray);
+    renderer.fillRoundedRect(rect.x, rect.y, rect.width, rect.height, cornerRadius, Color::XLightGray);
   }
 
   for (const auto& tab : tabs) {
@@ -475,14 +475,25 @@ void PeeblesAlienTheme::drawRecentBookCover(GfxRenderer& renderer, Rect rect, co
           Bitmap bitmap(file);
           if (bitmap.parseHeaders() == BmpReaderError::Ok) {
             coverWidth = bitmap.getWidth();
-            renderer.fillRoundedRectWithShadow(tileX, tileY + hPaddingInSelection, coverWidth,
-                                               PeeblesAlienMetrics::values.homeCoverHeight, cornerRadiusBook + 20, Color::Black, 0, 8, Color::LightGray);
-            renderer.fillRect(tileX, tileY + hPaddingInSelection, coverWidth, PeeblesAlienMetrics::values.homeCoverHeight, false);
+            tileX = tileWidth / 2 - coverWidth / 2 - hPaddingInSelection + PeeblesAlienMetrics::values.contentSidePadding;
+            renderer.fillRoundedRectWithShadow(tileX + hPaddingInSelection, 
+                                               tileY + hPaddingInSelection, 
+                                               coverWidth,
+                                               PeeblesAlienMetrics::values.homeCoverHeight, 
+                                               cornerRadiusBook + 20, 
+                                               Color::Black, 0, 8, Color::LightGray);
+            renderer.fillRect(tileX + hPaddingInSelection, 
+                              tileY + hPaddingInSelection, 
+                              coverWidth, 
+                              PeeblesAlienMetrics::values.homeCoverHeight, 
+                              false); // white
             renderer.drawBitmap(bitmap, 
-                                tileX, tileY + hPaddingInSelection, 
+                                tileX + hPaddingInSelection, 
+                                tileY + hPaddingInSelection, 
                                 coverWidth,
                                 PeeblesAlienMetrics::values.homeCoverHeight);
-            renderer.maskRoundedRectOutsideCorners(tileX, tileY + hPaddingInSelection, 
+            renderer.maskRoundedRectOutsideCorners(tileX + hPaddingInSelection, 
+                                                   tileY + hPaddingInSelection, 
                                                    coverWidth, 
                                                    PeeblesAlienMetrics::values.homeCoverHeight,
                                                    cornerRadiusBook);
@@ -494,7 +505,7 @@ void PeeblesAlienTheme::drawRecentBookCover(GfxRenderer& renderer, Rect rect, co
       }
 
       // Outline
-      renderer.drawRoundedRect(tileX, tileY + hPaddingInSelection, coverWidth,
+      renderer.drawRoundedRect(tileX + hPaddingInSelection, tileY + hPaddingInSelection, coverWidth,
                         PeeblesAlienMetrics::values.homeCoverHeight, 1, cornerRadiusBook, true);
 
       if (!hasCover) {
@@ -606,7 +617,7 @@ void PeeblesAlienTheme::drawButtonMenu(GfxRenderer& renderer, Rect rect, int but
 
     if (selected) {
       //renderer.fillRoundedRect(tileRect.x, tileRect.y, tileRect.width, tileRect.height, cornerRadius, Color::White);
-      renderer.fillRoundedRectWithShadow(tileRect.x, tileRect.y, tileRect.width, tileRect.height, cornerRadius, Color::White, 0, 4, Color::Gray);
+      renderer.fillRoundedRectWithShadow(tileRect.x, tileRect.y, tileRect.width, tileRect.height, cornerRadius, Color::White, 0, 4, Color::LightGray);
       renderer.drawRoundedRect(tileRect.x, tileRect.y, tileRect.width, tileRect.height, 1, cornerRadius, true);
       renderer.drawCenteredText(UI_10_FONT_ID, textY, label, true);
     }
