@@ -166,3 +166,25 @@ int SdCardFontSystem::resolveFontId(const char* familyName, uint8_t /*fontSizeEn
   // ensureLoaded() must have been called with the current settings before this.
   return manager_.getFontId(familyName);
 }
+
+int SdCardFontSystem::resolveUiFontId(GfxRenderer& renderer, uint8_t size) {
+  int sdFontId = 0;
+  const auto* family = registry_.findFamily(SETTINGS.sdFontFamilyName);
+
+  if (family && SETTINGS.sdFontFamilyName[0] != '\0') {
+    sdFontId = manager_.loadFamilyExtraSize(*family, renderer, size);
+    return sdFontId;
+  }
+
+  LOG_ERR("UI", "No custom font for size %d, using default", size);
+  switch (size) {
+    case 8:
+      return SMALL_FONT_ID;
+    case 10:
+      return UI_10_FONT_ID;
+    case 12:
+      return UI_12_FONT_ID;
+    default:
+      return UI_10_FONT_ID;  // Default font
+  }
+}

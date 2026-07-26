@@ -14,6 +14,7 @@
 #include "components/themes/lyra/Lyra3CoversTheme.h"
 #include "components/themes/lyra/LyraTheme.h"
 #include "components/themes/roundedraff/RoundedRaffTheme.h"
+#include "SdCardFontSystem.h" 
 
 UITheme UITheme::instance;
 
@@ -25,6 +26,13 @@ UITheme::UITheme() {
 void UITheme::reload() {
   auto themeType = static_cast<CrossPointSettings::UI_THEME>(SETTINGS.uiTheme);
   setTheme(themeType);
+}
+
+extern SdCardFontSystem sdFontSystem;
+
+int UITheme::getUiFontId(GfxRenderer& renderer, uint8_t pointSize) {
+  // Delegate to the global SD font system; it will fall back to built-in IDs.
+  return sdFontSystem.resolveUiFontId(renderer, pointSize);
 }
 
 void UITheme::setTheme(CrossPointSettings::UI_THEME type) {
