@@ -21,9 +21,27 @@ namespace {
 uint8_t resolveSdCardStyle(const SdCardFont& font, const EpdFontFamily::Style style) {
   return font.resolveStyle(static_cast<uint8_t>(style));
 }
-}  // namespace
 
-namespace {
+// Canonical pattern for XLightGray
+inline bool isXLightGrayBlack(int lx, int ly) {
+  return ((lx + 3 * ly) & 7) == 0; // & 3 == % 4
+}
+
+// Canonical pattern for DarkGray
+inline bool isDarkGrayBlack(int lx, int ly) {
+  return ((lx & 1) == 0) || ((ly & 1) == 0);
+}
+
+// Canonical pattern for XDarkGray
+inline bool isXDarkGrayBlack(int lx, int ly) {
+  // Extra dark: about 6/8 (~75%) coverage.
+  // const int v = (lx + 3 * ly) & 7;  // 0..7
+  // Only v == 1 or 4 are white; the rest are black.
+  // return !(v == 1 || v == 4);
+
+  return ((lx + 3 * ly) & 7) != 0; 
+}
+
 const char* resolveVisualText(const char* text, std::string& visualBuffer, BidiUtils::BidiBaseDir baseDir);
 
 // Appends the shaped visual form of every RTL token in `text` to `shapedOut`.
@@ -860,13 +878,34 @@ void GfxRenderer::drawPixelDither<Color::White>(const int x, const int y) const 
 }
 
 template <>
+void GfxRenderer::drawPixelDither<Color::XLightGray>(const int x, const int y) const {
+  if (isXLightGrayBlack(x, y)) {
+    drawPixel(x, y, true);
+  }
+}
+
+template <>
 void GfxRenderer::drawPixelDither<Color::LightGray>(const int x, const int y) const {
   drawPixel(x, y, x % 2 == 0 && y % 2 == 0);
 }
 
 template <>
 void GfxRenderer::drawPixelDither<Color::DarkGray>(const int x, const int y) const {
+  if (isDarkGrayBlack(x, y)) {
+    drawPixel(x, y, true);
+  }
+}
+
+template <>
+void GfxRenderer::drawPixelDither<Color::Gray>(const int x, const int y) const {
   drawPixel(x, y, (x + y) % 2 == 0);  // TODO: maybe find a better pattern?
+}
+
+template <>
+void GfxRenderer::drawPixelDither<Color::XDarkGray>(const int x, const int y) const {
+  if (isXDarkGrayBlack(x, y)) {
+    drawPixel(x, y, true);
+  }
 }
 
 void GfxRenderer::fillRectDither(const int x, const int y, const int width, const int height, Color color) const {
@@ -879,12 +918,22 @@ void GfxRenderer::fillRectDither(const int x, const int y, const int width, cons
     case Color::White:
       fillRectImpl<Color::White>(x, y, width, height);
       break;
+    case Color::XLightGray:
+      fillRectImpl<Color::XLightGray>(x, y, width, height);
+      break;
     case Color::LightGray:
       fillRectImpl<Color::LightGray>(x, y, width, height);
+      break;
+    case Color::Gray:
+      fillRectImpl<Color::Gray>(x, y, width, height);
       break;
     case Color::DarkGray:
       fillRectImpl<Color::DarkGray>(x, y, width, height);
       break;
+    case Color::XDarkGray:
+      fillRectImpl<Color::XDarkGray>(x, y, width, height);
+      break;
+
   }
 }
 
@@ -960,14 +1009,10 @@ void GfxRenderer::fillRectImpl(const int x, const int y, const int width, const 
       }
     }
   } else {
-    // Dither (LightGray / DarkGray). Both patterns have period 2 in logical
-    // (x, y), so per physical row we precompute one byte that represents the
-    // pattern across an 8-pixel stretch — every full byte in the row uses
-    // that same value.
-    //
     // dlxPerPhyX / dlyPerPhyX: how logical (x, y) change as phyX increments
     // along a physical row. Derived from inverting rotateCoordinates.
     int dlxPerPhyX = 0, dlyPerPhyX = 0;
+
     switch (orientation) {
       case Portrait:
         dlxPerPhyX = 0;
@@ -987,67 +1032,131 @@ void GfxRenderer::fillRectImpl(const int x, const int y, const int width, const 
         break;
     }
 
-    // The dither pattern has period 2 in logical space, and each orientation
-    // maps py to logical coords with a fixed parity relationship. The
-    // blackMask byte therefore repeats with period 2 in py. Precompute both
-    // variants outside the row loop to eliminate the per-row switch + 8-bit
-    // construction loop.
-    uint8_t blackMasks[2];
-    for (int parityIdx = 0; parityIdx < 2; ++parityIdx) {
-      const int samplePy = phyY0 + parityIdx;
-      int lxBase = 0, lyBase = 0;
-      switch (orientation) {
-        case Portrait:
-          lxBase = panelHeight - 1 - samplePy;
-          lyBase = byteStart * 8;
-          break;
-        case PortraitInverted:
-          lxBase = samplePy;
-          lyBase = panelWidth - 1 - byteStart * 8;
-          break;
-        case LandscapeClockwise:
-          lxBase = panelWidth - 1 - byteStart * 8;
-          lyBase = panelHeight - 1 - samplePy;
-          break;
-        case LandscapeCounterClockwise:
-          lxBase = byteStart * 8;
-          lyBase = samplePy;
-          break;
-      }
-      uint8_t mask = 0;
-      for (int b = 0; b < 8; ++b) {
-        const int lx = lxBase + b * dlxPerPhyX;
-        const int ly = lyBase + b * dlyPerPhyX;
-        bool isBlack;
-        if constexpr (C == Color::LightGray) {
-          isBlack = ((lx & 1) == 0) && ((ly & 1) == 0);
-        } else {  // DarkGray
-          isBlack = (((lx + ly) & 1) == 0);
+    if constexpr (C == Color::LightGray || C == Color::Gray) {
+      // Dither (LightGray / Gray). Both patterns have period 2 in logical
+      // (x, y), so per physical row we precompute one byte that represents the
+      // pattern across an 8-pixel stretch — every full byte in the row uses
+      // that same value.
+
+      // The dither pattern has period 2 in logical space, and each orientation
+      // maps py to logical coords with a fixed parity relationship. The
+      // blackMask byte therefore repeats with period 2 in py. Precompute both
+      // variants outside the row loop to eliminate the per-row switch + 8-bit
+      // construction loop.
+      uint8_t blackMasks[2];
+
+      for (int parityIdx = 0; parityIdx < 2; ++parityIdx) {
+        const int samplePy = phyY0 + parityIdx;
+        int lxBase = 0, lyBase = 0;
+        switch (orientation) {
+          case Portrait:
+            lxBase = panelHeight - 1 - samplePy;
+            lyBase = byteStart * 8;
+            break;
+          case PortraitInverted:
+            lxBase = samplePy;
+            lyBase = panelWidth - 1 - byteStart * 8;
+            break;
+          case LandscapeClockwise:
+            lxBase = panelWidth - 1 - byteStart * 8;
+            lyBase = panelHeight - 1 - samplePy;
+            break;
+          case LandscapeCounterClockwise:
+            lxBase = byteStart * 8;
+            lyBase = samplePy;
+            break;
         }
-        if (isBlack) mask |= static_cast<uint8_t>(1u << (7 - b));
+
+        uint8_t mask = 0;
+        for (int b = 0; b < 8; ++b) {
+          const int lx = lxBase + b * dlxPerPhyX;
+          const int ly = lyBase + b * dlyPerPhyX;
+          bool isBlack;
+          if constexpr (C == Color::LightGray) {
+            isBlack = ((lx & 1) == 0) && ((ly & 1) == 0);
+          } else if constexpr (C == Color::Gray) {
+            isBlack = (((lx + ly) & 1) == 0);
+          } 
+          if (isBlack) mask |= static_cast<uint8_t>(1u << (7 - b));
+        }
+        blackMasks[samplePy & 1] = mask;
       }
-      blackMasks[samplePy & 1] = mask;
+      for (int py = phyY0; py <= phyY1; ++py) {
+        const uint8_t blackMask = blackMasks[py & 1];
+        const uint8_t whiteMask = static_cast<uint8_t>(~blackMask);
+
+        // Dither writes BOTH inks (the slow path called drawPixel for every
+        // pixel — setting or clearing — so we must do the same). Inside the
+        // rect mask: write whiteMask (1s where white, 0s where black). Outside
+        // the rect mask: leave the framebuffer untouched.
+        uint8_t* row = target + static_cast<int32_t>(py - originY) * panelStride;
+        if (byteStart == byteEnd) {
+          const uint8_t rectMask = headMask & tailMask;
+          row[byteStart] = static_cast<uint8_t>((row[byteStart] & ~rectMask) | (rectMask & whiteMask));
+        } else {
+          row[byteStart] = static_cast<uint8_t>((row[byteStart] & ~headMask) | (headMask & whiteMask));
+          if (byteEnd > byteStart + 1) {
+            // Period 2, so every full byte in this row is exactly whiteMask.
+            memset(row + byteStart + 1, whiteMask, byteEnd - byteStart - 1);
+          }
+          row[byteEnd] = static_cast<uint8_t>((row[byteEnd] & ~tailMask) | (tailMask & whiteMask));
+        }
+      }
     }
-
-    for (int py = phyY0; py <= phyY1; ++py) {
-      const uint8_t blackMask = blackMasks[py & 1];
-      const uint8_t whiteMask = static_cast<uint8_t>(~blackMask);
-
-      // Dither writes BOTH inks (the slow path called drawPixel for every
-      // pixel — setting or clearing — so we must do the same). Inside the
-      // rect mask: write whiteMask (1s where white, 0s where black). Outside
-      // the rect mask: leave the framebuffer untouched.
-      uint8_t* row = target + static_cast<int32_t>(py - originY) * panelStride;
-      if (byteStart == byteEnd) {
-        const uint8_t rectMask = headMask & tailMask;
-        row[byteStart] = static_cast<uint8_t>((row[byteStart] & ~rectMask) | (rectMask & whiteMask));
-      } else {
-        row[byteStart] = static_cast<uint8_t>((row[byteStart] & ~headMask) | (headMask & whiteMask));
-        if (byteEnd > byteStart + 1) {
-          // Period 2, so every full byte in this row is exactly whiteMask.
-          memset(row + byteStart + 1, whiteMask, byteEnd - byteStart - 1);
+    else {
+      // For other dither patterns, compute per line instead of only every other (period 2)
+      for (int py = phyY0; py <= phyY1; ++py) {
+        int lxBase = 0, lyBase = 0;
+        switch (orientation) {
+          case Portrait:
+            lxBase = panelHeight - 1 - py;
+            lyBase = byteStart * 8;
+            break;
+          case PortraitInverted:
+            lxBase = py;
+            lyBase = panelWidth - 1 - byteStart * 8;
+            break;
+          case LandscapeClockwise:
+            lxBase = panelWidth - 1 - byteStart * 8;
+            lyBase = panelHeight - 1 - py;
+            break;
+          case LandscapeCounterClockwise:
+            lxBase = byteStart * 8;
+            lyBase = py;
+            break;
         }
-        row[byteEnd] = static_cast<uint8_t>((row[byteEnd] & ~tailMask) | (tailMask & whiteMask));
+
+        uint8_t blackMask = 0;
+        for (int b = 0; b < 8; ++b) {
+          const int lx = lxBase + b * dlxPerPhyX;
+          const int ly = lyBase + b * dlyPerPhyX;
+          bool isBlack = false;
+
+          if constexpr (C == Color::XLightGray) {
+            isBlack = isXLightGrayBlack(lx, ly);
+          } else if constexpr (C == Color::DarkGray) {
+            isBlack = isDarkGrayBlack(lx, ly);
+          } else if constexpr (C == Color::XDarkGray) {
+            isBlack = isXDarkGrayBlack(lx, ly);
+          }
+
+          if (isBlack) {
+            blackMask |= static_cast<uint8_t>(1u << (7 - b));
+          }
+        }
+        const uint8_t whiteMask = static_cast<uint8_t>(~blackMask);
+
+        uint8_t* row = target + static_cast<int32_t>(py - originY) * panelStride;
+        if (byteStart == byteEnd) {
+          const uint8_t rectMask = headMask & tailMask;
+          row[byteStart] = static_cast<uint8_t>((row[byteStart] & ~rectMask) | (rectMask & whiteMask));
+        } else {
+          row[byteStart] = static_cast<uint8_t>((row[byteStart] & ~headMask) | (headMask & whiteMask));
+          if (byteEnd > byteStart + 1) {
+            memset(row + byteStart + 1, whiteMask, byteEnd - byteStart - 1);
+          }
+          row[byteEnd] = static_cast<uint8_t>((row[byteEnd] & ~tailMask) | (tailMask & whiteMask));
+        }
       }
     }
   }
@@ -1055,8 +1164,11 @@ void GfxRenderer::fillRectImpl(const int x, const int y, const int width, const 
 
 template void GfxRenderer::fillRectImpl<Color::Black>(int, int, int, int) const;
 template void GfxRenderer::fillRectImpl<Color::White>(int, int, int, int) const;
+template void GfxRenderer::fillRectImpl<Color::XLightGray>(int, int, int, int) const;
 template void GfxRenderer::fillRectImpl<Color::LightGray>(int, int, int, int) const;
+template void GfxRenderer::fillRectImpl<Color::Gray>(int, int, int, int) const;
 template void GfxRenderer::fillRectImpl<Color::DarkGray>(int, int, int, int) const;
+template void GfxRenderer::fillRectImpl<Color::XDarkGray>(int, int, int, int) const;
 
 void GfxRenderer::maskRoundedRectOutsideCorners(const int x, const int y, const int width, const int height,
                                                 const int radius, const Color color) const {
@@ -1077,16 +1189,31 @@ void GfxRenderer::maskRoundedRectOutsideCorners(const int x, const int y, const 
           drawPixel(x + width - 1 - dx, y + dy, state);               // top-right
           drawPixel(x + dx, y + height - 1 - dy, state);              // bottom-left
           drawPixel(x + width - 1 - dx, y + height - 1 - dy, state);  // bottom-right
+        } else if (color == Color::XLightGray) {
+          drawPixelDither<Color::XLightGray>(x + dx, y + dy);                           // top-left
+          drawPixelDither<Color::XLightGray>(x + width - 1 - dx, y + dy);               // top-right
+          drawPixelDither<Color::XLightGray>(x + dx, y + height - 1 - dy);              // bottom-left
+          drawPixelDither<Color::XLightGray>(x + width - 1 - dx, y + height - 1 - dy);  // bottom-right
         } else if (color == Color::LightGray) {
           drawPixelDither<Color::LightGray>(x + dx, y + dy);                           // top-left
           drawPixelDither<Color::LightGray>(x + width - 1 - dx, y + dy);               // top-right
           drawPixelDither<Color::LightGray>(x + dx, y + height - 1 - dy);              // bottom-left
           drawPixelDither<Color::LightGray>(x + width - 1 - dx, y + height - 1 - dy);  // bottom-right
+        } else if (color == Color::Gray) {
+          drawPixelDither<Color::Gray>(x + dx, y + dy);                           // top-left
+          drawPixelDither<Color::Gray>(x + width - 1 - dx, y + dy);               // top-right
+          drawPixelDither<Color::Gray>(x + dx, y + height - 1 - dy);              // bottom-left
+          drawPixelDither<Color::Gray>(x + width - 1 - dx, y + height - 1 - dy);  // bottom-right
         } else if (color == Color::DarkGray) {
           drawPixelDither<Color::DarkGray>(x + dx, y + dy);                           // top-left
           drawPixelDither<Color::DarkGray>(x + width - 1 - dx, y + dy);               // top-right
           drawPixelDither<Color::DarkGray>(x + dx, y + height - 1 - dy);              // bottom-left
           drawPixelDither<Color::DarkGray>(x + width - 1 - dx, y + height - 1 - dy);  // bottom-right
+        } else if (color == Color::XDarkGray) {
+          drawPixelDither<Color::XDarkGray>(x + dx, y + dy);                           // top-left
+          drawPixelDither<Color::XDarkGray>(x + width - 1 - dx, y + dy);               // top-right
+          drawPixelDither<Color::XDarkGray>(x + dx, y + height - 1 - dy);              // bottom-left
+          drawPixelDither<Color::XDarkGray>(x + width - 1 - dx, y + height - 1 - dy);  // bottom-right
         }
       }
     }
@@ -1126,7 +1253,7 @@ void GfxRenderer::fillArc(const int maxRadius, const int cx, const int cy, const
     } else if constexpr (color == Color::White) {
       fillRect(x0, py, width, 1, false);
     } else {
-      // LightGray / DarkGray: use existing dithered fill path.
+      // Gray: use existing dithered fill path.
       fillRectDither(x0, py, width, 1, color);
     }
   }
@@ -1179,11 +1306,20 @@ void GfxRenderer::fillRoundedRect(const int x, const int y, const int width, con
       case Color::White:
         fillArc<Color::White>(maxRadius, cx, cy, xDir, yDir);
         break;
+      case Color::XLightGray:
+        fillArc<Color::XLightGray>(maxRadius, cx, cy, xDir, yDir);
+        break;
       case Color::LightGray:
         fillArc<Color::LightGray>(maxRadius, cx, cy, xDir, yDir);
         break;
+      case Color::Gray:
+        fillArc<Color::Gray>(maxRadius, cx, cy, xDir, yDir);
+        break;
       case Color::DarkGray:
         fillArc<Color::DarkGray>(maxRadius, cx, cy, xDir, yDir);
+        break;
+      case Color::XDarkGray:
+        fillArc<Color::XDarkGray>(maxRadius, cx, cy, xDir, yDir);
         break;
     }
   };
@@ -1204,6 +1340,36 @@ void GfxRenderer::fillRoundedRect(const int x, const int y, const int width, con
     fillArcTemplated(maxRadius, x + maxRadius, y + height - maxRadius - 1, -1, 1, color);
   }
 }
+
+void GfxRenderer::fillRoundedRectWithShadow(int x, int y, int w, int h,
+                                            int radius,
+                                            Color fill,
+                                            int shadowDx, int shadowDy,
+                                            Color shadowColor) {
+  // 1) Shadow
+  // Optional: soften the shadow edge a bit with a lighter “halo”
+  fillRoundedRect(x - shadowDx / 2 - shadowDy / 2, 
+                  y - shadowDy / 2 - shadowDx / 2, 
+                  w + 2 * shadowDx, 
+                  h + 2 * shadowDy, 
+                  radius,true, true, true, true, 
+                  Color::XLightGray);
+  // Main shadow
+  fillRoundedRect(
+      x + shadowDx,
+      y + shadowDy,
+      w,
+      h,
+      radius,
+      shadowColor);
+
+  // 2) Foreground pill/card
+  fillRoundedRect(x, y, w, h, radius, fill);
+
+  // Optional: outline the rect
+  // renderer.drawRoundedRect(x, y, w, h, 1, radius, true);
+}
+
 
 void GfxRenderer::drawImage(const uint8_t bitmap[], const int x, const int y, const int width, const int height) const {
   int rotatedX = 0;

@@ -23,7 +23,7 @@ class SdCardFont;
 
 // Color representation: uint8_t mapped to 4x4 Bayer matrix dithering levels
 // 0 = transparent, 1-16 = gray levels (white to black)
-enum Color : uint8_t { Clear = 0x00, White = 0x01, LightGray = 0x05, DarkGray = 0x0A, Black = 0x10 };
+enum Color : uint8_t { Clear = 0x00, White = 0x01, XLightGray = 0x03, LightGray = 0x05, Gray = 0x07, DarkGray = 0x0A, XDarkGray = 0x0C, Black = 0x10 };
 
 class GfxRenderer {
  public:
@@ -212,6 +212,8 @@ class GfxRenderer {
   void fillRoundedRect(int x, int y, int width, int height, int cornerRadius, Color color) const;
   void fillRoundedRect(int x, int y, int width, int height, int cornerRadius, bool roundTopLeft, bool roundTopRight,
                        bool roundBottomLeft, bool roundBottomRight, Color color) const;
+  void fillRoundedRectWithShadow(int x, int y, int w, int h,
+                                 int radius, Color fill, int shadowDx, int shadowDy, Color shadowColor);
   void drawImage(const uint8_t bitmap[], int x, int y, int width, int height) const;
   void drawIcon(const uint8_t bitmap[], int x, int y, int size) const;
   void drawBitmap(const Bitmap& bitmap, int x, int y, int maxWidth, int maxHeight, float cropX = 0,
