@@ -1345,7 +1345,7 @@ void GfxRenderer::fillRoundedRectWithShadow(int x, int y, int w, int h,
                                             int radius,
                                             Color fill,
                                             int shadowDx, int shadowDy,
-                                            Color shadowColor) {
+                                            Color shadowColor) const {
   // 1) Shadow
   // Optional: soften the shadow edge a bit with a lighter “halo”
   fillRoundedRect(x - shadowDx / 2 - shadowDy / 2, 
