@@ -37,3 +37,12 @@
 #include <builtinFonts/ubuntu_10_regular.h>
 #include <builtinFonts/ubuntu_12_bold.h>
 #include <builtinFonts/ubuntu_12_regular.h>
+#include <builtinFonts/chicago_8_regular.h>
+#include <builtinFonts/zalandoExpanded_20_bold.h>
+#include <builtinFonts/zalandoExpanded_20_regular.h>
+// #include <builtinFonts/zalando_10_bold.h>
+// #include <builtinFonts/zalando_10_regular.h>
+// #include <builtinFonts/robotoBitmap_10_bold.h>
+// #include <builtinFonts/robotoBitmap_10_regular.h>
+#include <builtinFonts/sen_10_bold.h>
+#include <builtinFonts/sen_10_regular.h>

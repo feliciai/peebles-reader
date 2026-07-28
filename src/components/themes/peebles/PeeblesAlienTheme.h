@@ -10,7 +10,7 @@ constexpr ThemeMetrics values = {.batteryWidth = 16,
                                  .batteryHeight = 12,
                                  .topPadding = 5,
                                  .batteryBarHeight = 40,
-                                 .headerHeight = 84,
+                                 .headerHeight = 120, // 84
                                  .verticalSpacing = 16,
                                  .previewPadding = 12,
                                  .previewHeightPercent = 30,
@@ -18,9 +18,9 @@ constexpr ThemeMetrics values = {.batteryWidth = 16,
                                  .listRowHeight = 40,
                                  .listWithSubtitleRowHeight = 60,
                                  .menuRowHeight = 64,
-                                 .menuSpacing = 14, // 8
+                                 .menuSpacing = 15, // 8
                                  .tabSpacing = 8,
-                                 .tabBarHeight = 48, // 40
+                                 .tabBarHeight = 64, // 40
                                  .scrollBarWidth = 4,
                                  .scrollBarRightOffset = 5,
                                  .homeTopPadding = 40, // 56
@@ -28,7 +28,7 @@ constexpr ThemeMetrics values = {.batteryWidth = 16,
                                  .homeCoverTileHeight = 540, // 242
                                  .homeRecentBooksCount = 1,
                                  .homeContinueReadingInMenu = false,
-                                 .homeMenuTopOffset = 72, // 16
+                                 .homeMenuTopOffset = 80, // 16
                                  .buttonHintsHeight = 40,
                                  .sideButtonHintsWidth = 30,
                                  .progressBarHeight = 16,

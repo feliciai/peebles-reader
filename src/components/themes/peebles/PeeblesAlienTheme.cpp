@@ -15,6 +15,8 @@
 #include "components/UITheme.h"
 #include "components/icons/book.h"
 #include "components/icons/book24.h"
+#include "components/icons/bookText.h"
+#include "components/icons/bookText24.h"
 #include "components/icons/bookmark.h"
 #include "components/icons/cover.h"
 #include "components/icons/file24.h"
@@ -52,7 +54,7 @@ const uint8_t* iconForName(UIIcon icon, int size) {
       case UIIcon::Image:
         return Image24Icon;
       case UIIcon::Book:
-        return Book24Icon;
+        return BookText24Icon;
       case UIIcon::File:
         return File24Icon;
       default:
@@ -63,7 +65,7 @@ const uint8_t* iconForName(UIIcon icon, int size) {
       case UIIcon::Folder:
         return FolderIcon;
       case UIIcon::Book:
-        return BookIcon;
+        return BookTextIcon;
       case UIIcon::Recent:
         return RecentIcon;
       case UIIcon::Settings:
@@ -118,11 +120,12 @@ void PeeblesAlienTheme::drawHeader(const GfxRenderer& renderer, Rect rect, const
                    Rect{batteryX, rect.y + 5, PeeblesAlienMetrics::values.batteryWidth, PeeblesAlienMetrics::values.batteryHeight},
                    showBatteryPercentage);
 
-  int maxTitleWidth = title != nullptr ? renderer.getTextWidth(UI_12_FONT_ID, title, EpdFontFamily::BOLD) : 0;
+  int maxTitleWidth = title != nullptr ? renderer.getTextWidth(ZALANDOEX_12_FONT_ID, title, EpdFontFamily::BOLD) : 0;
   int maxSubtitleWidth =
-      subtitle != nullptr ? renderer.getTextWidth(SMALL_FONT_ID, subtitle, EpdFontFamily::REGULAR) : 0;
+      subtitle != nullptr ? renderer.getTextWidth(CHICAGO_SMALL_FONT_ID, subtitle, EpdFontFamily::REGULAR) : 0;
 
   // Available space is the distance between the side paddings, and a with side padding between title and subtitle.
+  /*
   const int availableSpace = rect.width - PeeblesAlienMetrics::values.contentSidePadding * 3;
 
   if (maxTitleWidth + maxSubtitleWidth > availableSpace) {
@@ -139,21 +142,23 @@ void PeeblesAlienTheme::drawHeader(const GfxRenderer& renderer, Rect rect, const
       }
     }
   }
+  */
 
   if (title) {
-    auto truncatedTitle = renderer.truncatedText(UI_12_FONT_ID, title, maxTitleWidth, EpdFontFamily::BOLD);
-    renderer.drawText(UI_12_FONT_ID, rect.x + PeeblesAlienMetrics::values.contentSidePadding,
+    auto truncatedTitle = renderer.truncatedText(ZALANDOEX_12_FONT_ID, title, rect.width - 2 * PeeblesAlienMetrics::values.contentSidePadding, EpdFontFamily::BOLD);
+    renderer.drawCenteredText(ZALANDOEX_12_FONT_ID, // rect.x + PeeblesAlienMetrics::values.contentSidePadding,
                       rect.y + PeeblesAlienMetrics::values.batteryBarHeight + 3, truncatedTitle.c_str(), true,
                       EpdFontFamily::BOLD);
-    renderer.drawLine(rect.x, rect.y + rect.height - 3, rect.x + rect.width - 1, rect.y + rect.height - 3, 3, true);
+
+    renderer.wrappedText(ZALANDOEX_12_FONT_ID, truncatedTitle.c_str(), rect.width - 2 * PeeblesAlienMetrics::values.contentSidePadding, 2, EpdFontFamily::BOLD);
+    // renderer.drawLine(rect.x, rect.y + rect.height - 3, rect.x + rect.width - 1, rect.y + rect.height - 3, 3, true);
   }
 
   if (subtitle) {
-    auto truncatedSubtitle = renderer.truncatedText(SMALL_FONT_ID, subtitle, maxSubtitleWidth, EpdFontFamily::REGULAR);
-    int truncatedSubtitleWidth = renderer.getTextWidth(SMALL_FONT_ID, truncatedSubtitle.c_str());
-    renderer.drawText(SMALL_FONT_ID,
-                      rect.x + rect.width - PeeblesAlienMetrics::values.contentSidePadding - truncatedSubtitleWidth,
-                      rect.y + 50, truncatedSubtitle.c_str(), true);
+    auto truncatedSubtitle = renderer.truncatedText(CHICAGO_SMALL_FONT_ID, subtitle, rect.width - 2 * PeeblesAlienMetrics::values.contentSidePadding, EpdFontFamily::REGULAR);
+    int truncatedSubtitleWidth = renderer.getTextWidth(CHICAGO_SMALL_FONT_ID, truncatedSubtitle.c_str());
+    renderer.drawCenteredText(CHICAGO_SMALL_FONT_ID, // rect.x + rect.width - PeeblesAlienMetrics::values.contentSidePadding - truncatedSubtitleWidth,
+                      rect.y + PeeblesAlienMetrics::values.batteryBarHeight + 3 + renderer.getLineHeight(ZALANDOEX_12_FONT_ID), truncatedSubtitle.c_str(), true);
   }
 }
 
@@ -161,48 +166,84 @@ void PeeblesAlienTheme::drawSubHeader(const GfxRenderer& renderer, Rect rect, co
   int currentX = rect.x + PeeblesAlienMetrics::values.contentSidePadding;
   int rightSpace = PeeblesAlienMetrics::values.contentSidePadding;
   if (rightLabel) {
-    auto truncatedRightLabel =
-        renderer.truncatedText(SMALL_FONT_ID, rightLabel, maxListValueWidth, EpdFontFamily::REGULAR);
-    int rightLabelWidth = renderer.getTextWidth(SMALL_FONT_ID, truncatedRightLabel.c_str());
-    renderer.drawText(SMALL_FONT_ID, rect.x + rect.width - PeeblesAlienMetrics::values.contentSidePadding - rightLabelWidth,
+    auto truncatedRightLabel = renderer.truncatedText(CHICAGO_SMALL_FONT_ID, rightLabel, maxListValueWidth, EpdFontFamily::REGULAR);
+    int rightLabelWidth = renderer.getTextWidth(CHICAGO_SMALL_FONT_ID, truncatedRightLabel.c_str());
+    renderer.drawText(CHICAGO_SMALL_FONT_ID, rect.x + rect.width - PeeblesAlienMetrics::values.contentSidePadding - rightLabelWidth,
                       rect.y + 7, truncatedRightLabel.c_str());
     rightSpace += rightLabelWidth + hPaddingInSelection;
   }
 
   auto truncatedLabel = renderer.truncatedText(
-      UI_10_FONT_ID, label, rect.width - PeeblesAlienMetrics::values.contentSidePadding - rightSpace, EpdFontFamily::REGULAR);
-  renderer.drawText(UI_10_FONT_ID, currentX, rect.y + 6, truncatedLabel.c_str(), true, EpdFontFamily::REGULAR);
+      SEN_10_FONT_ID, label, rect.width - PeeblesAlienMetrics::values.contentSidePadding - rightSpace, EpdFontFamily::REGULAR);
+  if (rightLabel) {
+    renderer.drawText(SEN_10_FONT_ID, currentX, rect.y, truncatedLabel.c_str(), true, EpdFontFamily::REGULAR);
+  } else {
+    renderer.drawCenteredText(SEN_10_FONT_ID, rect.y, truncatedLabel.c_str(), true, EpdFontFamily::REGULAR);
+  }
 
-  renderer.drawLine(rect.x, rect.y + rect.height - 1, rect.x + rect.width - 1, rect.y + rect.height - 1, true);
+  // renderer.drawLine(rect.x, rect.y + rect.height - 1, rect.x + rect.width - 1, rect.y + rect.height - 1, true);
+  
+  int radius = 40;
+  renderer.drawArc(radius, rect.x + radius, rect.y + rect.height + radius, -1, -1, 1, true);
+  renderer.drawArc(radius, rect.width - radius - 2, rect.y + rect.height + radius, 1, -1, 1, true);
+  renderer.drawLine(radius, rect.y + rect.height, rect.x + rect.width - radius, rect.y + rect.height, true);
 }
 
 void PeeblesAlienTheme::drawTabBar(const GfxRenderer& renderer, Rect rect, const std::vector<TabInfo>& tabs,
                            bool selected) const {
-  int currentX = rect.x + PeeblesAlienMetrics::values.contentSidePadding;
-
+  int tileX = rect.x + PeeblesAlienMetrics::values.contentSidePadding;
+  int currentX = tileX + hPaddingInSelection;
+  
+  renderer.fillRoundedRect(tileX, 
+                            rect.y, 
+                            rect.width - 2 * PeeblesAlienMetrics::values.contentSidePadding, 
+                            rect.height, 
+                            cornerRadius, Color::XLightGray);
   if (selected) {
-    renderer.fillRoundedRect(rect.x, rect.y, rect.width, rect.height, cornerRadius, Color::XLightGray);
+  } else { /*
+    renderer.fillRoundedRectWithShadow(tileX, 
+                                        rect.y, rect.width - 2 * PeeblesAlienMetrics::values.contentSidePadding, 
+                                        rect.height, 
+                                        cornerRadius, Color::White, 0, 4, Color::XLightGray);
+    renderer.drawRoundedRect(tileX, 
+                             rect.y, 
+                             rect.width - 2 * PeeblesAlienMetrics::values.contentSidePadding, 
+                             rect.height, 1, 
+                             cornerRadius, true);
+    */
   }
 
+
   for (const auto& tab : tabs) {
-    const int textWidth = renderer.getTextWidth(UI_10_FONT_ID, tab.label, EpdFontFamily::REGULAR);
+    const int textWidth = renderer.getTextWidth(SEN_10_FONT_ID, tab.label, EpdFontFamily::REGULAR);
 
     if (tab.selected) {
       if (selected) {
-        renderer.fillRoundedRect(currentX, rect.y + 1, textWidth + 2 * hPaddingInSelection, rect.height - 4,
-                                 cornerRadius, Color::Black);
+        renderer.fillRoundedRectWithShadow(currentX, 
+                                 rect.y + hPaddingInSelection, 
+                                 textWidth + 4 * hPaddingInSelection, 
+                                 rect.height - 2 * hPaddingInSelection,
+                                 cornerRadius, Color::White, 2, 4, Color::LightGray);
+        renderer.drawRoundedRect(currentX,
+                                 rect.y + hPaddingInSelection, 
+                                 textWidth + 4 * hPaddingInSelection, 
+                                 rect.height - 2 * hPaddingInSelection, 1,
+                                 cornerRadius, true);
       } else {
-        renderer.fillRectDither(currentX, rect.y, textWidth + 2 * hPaddingInSelection, rect.height - 3,
-                                Color::LightGray);
+        renderer.fillRoundedRect(currentX, 
+                                 rect.y + hPaddingInSelection, 
+                                 textWidth + 4 * hPaddingInSelection, 
+                                 rect.height - 2 * hPaddingInSelection, 
+                                 cornerRadius, Color::DarkGray);
         // Top Section Divider
         // renderer.drawLine(currentX, rect.y + rect.height - 3, currentX + textWidth + 2 * hPaddingInSelection, rect.y + rect.height - 3, 2, true);
       }
     }
 
-    renderer.drawText(UI_10_FONT_ID, currentX + hPaddingInSelection, rect.y + 6, tab.label, !(tab.selected && selected),
-                      EpdFontFamily::REGULAR);
+    renderer.drawText(SEN_10_FONT_ID, currentX + 2 * hPaddingInSelection, rect.y + 2 * hPaddingInSelection + 2, tab.label, (!tab.selected || selected),
+                      (tab.selected && selected) ? EpdFontFamily::BOLD : EpdFontFamily::REGULAR);
 
-    currentX += textWidth + PeeblesAlienMetrics::values.tabSpacing + 2 * hPaddingInSelection;
+    currentX += textWidth + PeeblesAlienMetrics::values.tabSpacing + 3 * hPaddingInSelection;
   }
   
   // Bottom Section Divider
@@ -217,7 +258,7 @@ bool PeeblesAlienTheme::tabIndexFromPoint(const GfxRenderer& renderer, const Rec
 
   int currentX = rect.x + PeeblesAlienMetrics::values.contentSidePadding;
   for (size_t i = 0; i < tabs.size(); i++) {
-    const int textWidth = renderer.getTextWidth(UI_10_FONT_ID, tabs[i].label, EpdFontFamily::REGULAR);
+    const int textWidth = renderer.getTextWidth(SEN_10_FONT_ID, tabs[i].label, EpdFontFamily::REGULAR);
     const int tabWidth = textWidth + 2 * hPaddingInSelection;
     const int left = (i == 0) ? rect.x : currentX - PeeblesAlienMetrics::values.tabSpacing / 2;
     const int right = currentX + tabWidth + PeeblesAlienMetrics::values.tabSpacing / 2;
@@ -297,19 +338,19 @@ void PeeblesAlienTheme::drawList(const GfxRenderer& renderer, Rect rect, int ite
     std::string valueText = "";
     if (rowValue != nullptr) {
       valueText = rowValue(i);
-      valueText = renderer.truncatedText(UI_10_FONT_ID, valueText.c_str(), maxListValueWidth);
-      valueWidth = renderer.getTextWidth(UI_10_FONT_ID, valueText.c_str()) + hPaddingInSelection;
+      valueText = renderer.truncatedText(SEN_10_FONT_ID, valueText.c_str(), maxListValueWidth);
+      valueWidth = renderer.getTextWidth(SEN_10_FONT_ID, valueText.c_str()) + hPaddingInSelection;
       rowTextWidth -= valueWidth;
     }
 
     auto itemName = rowTitle(i);
-    auto item = renderer.truncatedText(UI_10_FONT_ID, itemName.c_str(), rowTextWidth);
-    renderer.drawText(UI_10_FONT_ID, textX, itemY + 7, item.c_str(), true);
+    auto item = renderer.truncatedText(SEN_10_FONT_ID, itemName.c_str(), rowTextWidth, EpdFontFamily::BOLD);
+    renderer.drawText(SEN_10_FONT_ID, textX, itemY + 7, item.c_str(), true, EpdFontFamily::BOLD);
 
     // Apply checkerboard dither to create gray text effect for dimmed items
     if (rowDimmed && rowDimmed(i) && i != selectedIndex) {
-      const int titleWidth = renderer.getTextWidth(UI_10_FONT_ID, item.c_str());
-      const int lineH = renderer.getLineHeight(UI_10_FONT_ID);
+      const int titleWidth = renderer.getTextWidth(SEN_10_FONT_ID, item.c_str(), EpdFontFamily::BOLD);
+      const int lineH = renderer.getLineHeight(SEN_10_FONT_ID);
       for (int py = itemY + 7; py < itemY + 7 + lineH; py++)
         for (int px = textX; px < textX + titleWidth; px++)
           if ((px + py) % 2 == 0) renderer.drawPixel(px, py, false);
@@ -327,8 +368,8 @@ void PeeblesAlienTheme::drawList(const GfxRenderer& renderer, Rect rect, int ite
     if (rowSubtitle != nullptr) {
       // Draw subtitle
       std::string subtitleText = rowSubtitle(i);
-      auto subtitle = renderer.truncatedText(SMALL_FONT_ID, subtitleText.c_str(), rowTextWidth);
-      renderer.drawText(SMALL_FONT_ID, textX, itemY + 30, subtitle.c_str(), true);
+      auto subtitle = renderer.truncatedText(SEN_10_FONT_ID, subtitleText.c_str(), rowTextWidth);
+      renderer.drawText(SEN_10_FONT_ID, textX, itemY + 30, subtitle.c_str(), true);
     }
 
     // Draw value
@@ -343,8 +384,8 @@ void PeeblesAlienTheme::drawList(const GfxRenderer& renderer, Rect rect, int ite
       if (rowSubtitle != nullptr) {
         valueY = itemY + 16;
       }
-      renderer.drawText(UI_10_FONT_ID, rect.x + contentWidth - PeeblesAlienMetrics::values.contentSidePadding - valueWidth,
-                        valueY, valueText.c_str(), !(i == selectedIndex && highlightValue));
+      renderer.drawText(SEN_10_FONT_ID, rect.x + contentWidth - PeeblesAlienMetrics::values.contentSidePadding - valueWidth,
+                        valueY, valueText.c_str(), !(i == selectedIndex && highlightValue), (i ==selectedIndex && highlightValue) ? EpdFontFamily::BOLD : EpdFontFamily::REGULAR);
     }
   }
 }
@@ -376,9 +417,9 @@ void PeeblesAlienTheme::drawButtonHints(GfxRenderer& renderer, const char* btn1,
       // Draw the filled background and border for a FULL-sized button
       renderer.fillRoundedRect(x, pageHeight - buttonY, buttonWidth, buttonHeight, cornerRadius, Color::White);
       // renderer.drawRoundedRect(x, pageHeight - buttonY, buttonWidth, buttonHeight, 1, cornerRadius, true, true, false, false, true);
-      const int textWidth = renderer.getTextWidth(SMALL_FONT_ID, labels[i]);
+      const int textWidth = renderer.getTextWidth(CHICAGO_SMALL_FONT_ID, labels[i]);
       const int textX = x + (buttonWidth - 1 - textWidth) / 2;
-      renderer.drawText(SMALL_FONT_ID, textX, pageHeight - buttonY + textYOffset, labels[i]);
+      renderer.drawText(CHICAGO_SMALL_FONT_ID, textX, pageHeight - buttonY + textYOffset, labels[i]);
     } else {
       // Draw the filled background and border for a SMALL-sized button
       renderer.fillRoundedRect(x, pageHeight - smallButtonHeight, buttonWidth, smallButtonHeight, cornerRadius,
@@ -408,16 +449,16 @@ void PeeblesAlienTheme::drawSideButtonHints(const GfxRenderer& renderer, const c
     if (topBtn != nullptr && topBtn[0] != '\0') {
       renderer.drawRoundedRect(buttonMargin, x3ButtonY, buttonWidth, buttonHeight, 1, cornerRadius, false, true, false,
                                true, true);
-      const int textWidth = renderer.getTextWidth(SMALL_FONT_ID, topBtn);
-      renderer.drawTextRotated90CW(SMALL_FONT_ID, buttonMargin, x3ButtonY + (buttonHeight + textWidth) / 2, topBtn);
+      const int textWidth = renderer.getTextWidth(CHICAGO_SMALL_FONT_ID, topBtn);
+      renderer.drawTextRotated90CW(CHICAGO_SMALL_FONT_ID, buttonMargin, x3ButtonY + (buttonHeight + textWidth) / 2, topBtn);
     }
 
     if (bottomBtn != nullptr && bottomBtn[0] != '\0') {
       const int rightX = screenWidth - buttonWidth;
       renderer.drawRoundedRect(rightX, x3ButtonY, buttonWidth, buttonHeight, 1, cornerRadius, true, false, true, false,
                                true);
-      const int textWidth = renderer.getTextWidth(SMALL_FONT_ID, bottomBtn);
-      renderer.drawTextRotated90CW(SMALL_FONT_ID, rightX, x3ButtonY + (buttonHeight + textWidth) / 2, bottomBtn);
+      const int textWidth = renderer.getTextWidth(CHICAGO_SMALL_FONT_ID, bottomBtn);
+      renderer.drawTextRotated90CW(CHICAGO_SMALL_FONT_ID, rightX, x3ButtonY + (buttonHeight + textWidth) / 2, bottomBtn);
     }
   } else {
     // X4 layout: Both buttons stacked on right side
@@ -437,8 +478,8 @@ void PeeblesAlienTheme::drawSideButtonHints(const GfxRenderer& renderer, const c
     for (int i = 0; i < 2; i++) {
       if (labels[i] != nullptr && labels[i][0] != '\0') {
         const int y = topHintButtonY + (i * buttonHeight) + 5;
-        const int textWidth = renderer.getTextWidth(SMALL_FONT_ID, labels[i]);
-        renderer.drawTextRotated90CW(SMALL_FONT_ID, x, y + (buttonHeight + textWidth) / 2, labels[i]);
+        const int textWidth = renderer.getTextWidth(CHICAGO_SMALL_FONT_ID, labels[i]);
+        renderer.drawTextRotated90CW(CHICAGO_SMALL_FONT_ID, x, y + (buttonHeight + textWidth) / 2, labels[i]);
       }
     }
   }
@@ -527,41 +568,45 @@ void PeeblesAlienTheme::drawRecentBookCover(GfxRenderer& renderer, Rect rect, co
     int tileX = tileWidth / 2 - coverWidth / 2 - hPaddingInSelection + PeeblesAlienMetrics::values.contentSidePadding;
     int textWidth = tileWidth - 2 * hPaddingInSelection - PeeblesAlienMetrics::values.verticalSpacing;
 
+    auto titleLines = renderer.wrappedText(ZALANDOEX_12_FONT_ID, book.title.c_str(), textWidth, 2, EpdFontFamily::BOLD);
+
+    auto author = renderer.truncatedText(SEN_10_FONT_ID, book.author.c_str(), textWidth);
+    const int titleLineHeight = renderer.getLineHeight(ZALANDOEX_12_FONT_ID);
+    const int titleBlockHeight = titleLineHeight * static_cast<int>(titleLines.size());
+    const int authorHeight = book.author.empty() ? 0 : (renderer.getLineHeight(SEN_10_FONT_ID) * 3 / 2);
+    const int totalBlockHeight = titleBlockHeight + authorHeight;
+    int titleY = tileY + 2 * PeeblesAlienMetrics::values.verticalSpacing + PeeblesAlienMetrics::values.homeCoverHeight;
+    const int textX = tileX + hPaddingInSelection + PeeblesAlienMetrics::values.verticalSpacing;
+    for (const auto& line : titleLines) {
+      renderer.drawCenteredText(ZALANDOEX_12_FONT_ID, titleY, line.c_str(), true, EpdFontFamily::BOLD);
+      titleY += titleLineHeight;
+    }
+    if (!book.author.empty()) {
+      titleY += renderer.getLineHeight(SEN_10_FONT_ID) / 4;
+      renderer.drawCenteredText(SEN_10_FONT_ID, titleY, author.c_str(), true);
+    }
+
     if (bookSelected) {
       // Draw selection box
-      renderer.fillRectDither(tileX, tileY, hPaddingInSelection, PeeblesAlienMetrics::values.homeCoverHeight, Color::LightGray);
-      renderer.fillRectDither(tileX + coverWidth + hPaddingInSelection, tileY, hPaddingInSelection, PeeblesAlienMetrics::values.homeCoverHeight, Color::LightGray);
-      renderer.fillRectDither(tileX, tileY, coverWidth + 2 * hPaddingInSelection, hPaddingInSelection, Color::LightGray);
-      renderer.fillRectDither(tileX, tileY + PeeblesAlienMetrics::values.homeCoverHeight + hPaddingInSelection, coverWidth + 2 * hPaddingInSelection, hPaddingInSelection, Color::LightGray);
+      renderer.fillRectDither(tileX, tileY, hPaddingInSelection, PeeblesAlienMetrics::values.homeCoverHeight, Color::DarkGray);
+      renderer.fillRectDither(tileX + coverWidth + hPaddingInSelection, tileY, hPaddingInSelection, PeeblesAlienMetrics::values.homeCoverHeight, Color::DarkGray);
+      renderer.fillRectDither(tileX, tileY, coverWidth + 2 * hPaddingInSelection, hPaddingInSelection, Color::DarkGray);
+      renderer.fillRectDither(tileX, tileY + PeeblesAlienMetrics::values.homeCoverHeight + hPaddingInSelection, coverWidth + 2 * hPaddingInSelection, hPaddingInSelection, Color::DarkGray);
       renderer.maskRoundedRectOutsideCorners(tileX + hPaddingInSelection, tileY + hPaddingInSelection, 
                                              coverWidth, 
                                              PeeblesAlienMetrics::values.homeCoverHeight,
                                              cornerRadiusBook,
-                                             Color::LightGray);
+                                             Color::DarkGray);
       renderer.maskRoundedRectOutsideCorners(tileX, tileY, 
                                              coverWidth + 2 * hPaddingInSelection, 
                                              PeeblesAlienMetrics::values.homeCoverHeight + 2 * hPaddingInSelection,
                                              cornerRadiusBook + hPaddingInSelection, 
                                              Color::White);
+      renderer.drawRoundedRect(tileX + hPaddingInSelection, tileY + hPaddingInSelection, coverWidth,
+                        PeeblesAlienMetrics::values.homeCoverHeight, 4, cornerRadiusBook, false);
+      renderer.drawCenteredText(SEN_10_FONT_ID, titleY + 50 + (titleLines.size() > 1 ? 0 : renderer.getLineHeight(ZALANDOEX_12_FONT_ID)), "Continue reading", true, EpdFontFamily::BOLD);
     }
 
-    auto titleLines = renderer.wrappedText(UI_12_FONT_ID, book.title.c_str(), textWidth, 3, EpdFontFamily::BOLD);
-
-    auto author = renderer.truncatedText(UI_10_FONT_ID, book.author.c_str(), textWidth);
-    const int titleLineHeight = renderer.getLineHeight(UI_12_FONT_ID);
-    const int titleBlockHeight = titleLineHeight * static_cast<int>(titleLines.size());
-    const int authorHeight = book.author.empty() ? 0 : (renderer.getLineHeight(UI_10_FONT_ID) * 3 / 2);
-    const int totalBlockHeight = titleBlockHeight + authorHeight;
-    int titleY = tileY + 2 * PeeblesAlienMetrics::values.verticalSpacing + PeeblesAlienMetrics::values.homeCoverHeight;
-    const int textX = tileX + hPaddingInSelection + PeeblesAlienMetrics::values.verticalSpacing;
-    for (const auto& line : titleLines) {
-      renderer.drawCenteredText(UI_12_FONT_ID, titleY, line.c_str(), true, EpdFontFamily::BOLD);
-      titleY += titleLineHeight;
-    }
-    if (!book.author.empty()) {
-      titleY += renderer.getLineHeight(UI_10_FONT_ID) / 2;
-      renderer.drawCenteredText(UI_10_FONT_ID, titleY, author.c_str(), true);
-    }
   } else {
     drawEmptyRecents(renderer, rect);
   }
@@ -569,10 +614,10 @@ void PeeblesAlienTheme::drawRecentBookCover(GfxRenderer& renderer, Rect rect, co
 
 void PeeblesAlienTheme::drawEmptyRecents(const GfxRenderer& renderer, const Rect rect) const {
   constexpr int padding = 48;
-  renderer.drawText(UI_12_FONT_ID, rect.x + padding,
-                    rect.y + rect.height / 2 - renderer.getLineHeight(UI_12_FONT_ID) - 2, tr(STR_NO_OPEN_BOOK), true,
+  renderer.drawText(ZALANDOEX_12_FONT_ID, rect.x + padding,
+                    rect.y + rect.height / 2 - renderer.getLineHeight(ZALANDOEX_12_FONT_ID) - 2, tr(STR_NO_OPEN_BOOK), true,
                     EpdFontFamily::BOLD);
-  renderer.drawText(UI_10_FONT_ID, rect.x + padding, rect.y + rect.height / 2 + 2, tr(STR_START_READING), true);
+  renderer.drawText(SEN_10_FONT_ID, rect.x + padding, rect.y + rect.height / 2 + 2, tr(STR_START_READING), true);
 }
 
 void PeeblesAlienTheme::drawButtonMenu(GfxRenderer& renderer, Rect rect, int buttonCount, int selectedIndex,
@@ -609,17 +654,17 @@ void PeeblesAlienTheme::drawButtonMenu(GfxRenderer& renderer, Rect rect, int but
     std::string labelStr = buttonLabel(i);
     const char* label = labelStr.c_str();
     int textX = tileRect.x + 16;
-    const int lineHeight = renderer.getLineHeight(UI_10_FONT_ID);
-    const int iconY = tileRect.y + (PeeblesAlienMetrics::values.menuRowHeight - renderer.getLineHeight(UI_12_FONT_ID)) / 2;
-    const int textY = tileRect.y - 2 * lineHeight;
+    const int lineHeight = renderer.getLineHeight(SEN_10_FONT_ID);
+    const int iconY = tileRect.y + (PeeblesAlienMetrics::values.menuRowHeight - mainMenuIconSize) / 2;
+    const int textY = tileRect.y - 1.5 * lineHeight;
 
-    // renderer.drawText(UI_12_FONT_ID, textX, textY, label, true);
+    // renderer.drawText(ZALANDOEX_12_FONT_ID, textX, textY, label, true);
 
     if (selected) {
       //renderer.fillRoundedRect(tileRect.x, tileRect.y, tileRect.width, tileRect.height, cornerRadius, Color::White);
-      renderer.fillRoundedRectWithShadow(tileRect.x, tileRect.y, tileRect.width, tileRect.height, cornerRadius, Color::White, 0, 4, Color::LightGray);
+      renderer.fillRoundedRectWithShadow(tileRect.x, tileRect.y, tileRect.width, tileRect.height, cornerRadius, Color::White, 2, 6, Color::LightGray);
       renderer.drawRoundedRect(tileRect.x, tileRect.y, tileRect.width, tileRect.height, 1, cornerRadius, true);
-      renderer.drawCenteredText(UI_10_FONT_ID, textY, label, true);
+      renderer.drawCenteredText(SEN_10_FONT_ID, textY, label, true, EpdFontFamily::BOLD);
     }
 
     if (rowIcon != nullptr) {

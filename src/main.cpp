@@ -108,6 +108,25 @@ EpdFont ui12RegularFont(&ubuntu_12_regular);
 EpdFont ui12BoldFont(&ubuntu_12_bold);
 EpdFontFamily ui12FontFamily(&ui12RegularFont, &ui12BoldFont);
 
+EpdFont chicagoSmallFont(&chicago_8_regular);
+EpdFontFamily chicagoSmallFontFamily(&chicagoSmallFont);
+
+EpdFont zalandoExpanded12RegularFont(&zalandoExpanded_20_regular);
+EpdFont zalandoExpanded12BoldFont(&zalandoExpanded_20_bold);
+EpdFontFamily zalandoExpanded12FontFamily(&zalandoExpanded12RegularFont, &zalandoExpanded12BoldFont);
+
+// EpdFont zalando10RegularFont(&zalando_10_regular);
+// EpdFont zalando10BoldFont(&zalando_10_bold);
+// EpdFontFamily zalando10FontFamily(&zalando10RegularFont, &zalando10BoldFont);
+
+// EpdFont robotoBitmap10RegularFont(&robotoBitmap_10_regular);
+// EpdFont robotoBitmap10BoldFont(&robotoBitmap_10_bold);
+// EpdFontFamily robotoBitmap10FontFamily(&robotoBitmap10RegularFont, &robotoBitmap10BoldFont);
+
+EpdFont sen10RegularFont(&sen_10_regular);
+EpdFont sen10BoldFont(&sen_10_bold);
+EpdFontFamily sen10FontFamily(&sen10RegularFont, &sen10BoldFont);
+
 // measurement of power button press duration calibration value
 unsigned long t1 = 0;
 unsigned long t2 = 0;
@@ -253,6 +272,11 @@ void setupDisplayAndFonts(bool seamless = false) {
   renderer.insertFont(UI_10_FONT_ID, ui10FontFamily);
   renderer.insertFont(UI_12_FONT_ID, ui12FontFamily);
   renderer.insertFont(SMALL_FONT_ID, smallFontFamily);
+  renderer.insertFont(CHICAGO_SMALL_FONT_ID, chicagoSmallFontFamily);
+  renderer.insertFont(ZALANDOEX_12_FONT_ID, zalandoExpanded12FontFamily);
+  // renderer.insertFont(ZALANDO_10_FONT_ID, zalando10FontFamily);
+  // renderer.insertFont(ROBOTOBITMAP_10_FONT_ID, robotoBitmap10FontFamily);
+  renderer.insertFont(SEN_10_FONT_ID, sen10FontFamily);
 
   // Discover and load SD card fonts
   sdFontSystem.begin(renderer);

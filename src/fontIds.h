@@ -9,9 +9,14 @@
 #define NOTOSANS_14_FONT_ID (-1589315735)
 #define NOTOSANS_16_FONT_ID (1669013660)
 #define NOTOSANS_18_FONT_ID (37077304)
-#define UI_10_FONT_ID (22918846)
-#define UI_12_FONT_ID (1635686837)
-#define SMALL_FONT_ID (674098198)
+#define UI_10_FONT_ID (-350896663)
+#define UI_12_FONT_ID (-884914451)
+#define SMALL_FONT_ID (-2057420480)
+#define CHICAGO_SMALL_FONT_ID (1899249976)
+#define ZALANDOEX_12_FONT_ID (1052170798)
+// #define ZALANDO_10_FONT_ID (-1631103742)
+// #define ROBOTOBITMAP_10_FONT_ID (1860208710)
+#define SEN_10_FONT_ID (1605822408)
 
 // Font ID 0 is reserved as the "not found" sentinel.
 // Guard against any hash accidentally producing 0.
