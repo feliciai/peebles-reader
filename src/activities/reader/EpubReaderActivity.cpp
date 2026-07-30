@@ -17,6 +17,8 @@
 #include <limits>
 
 #include "../../util/BookmarkFile.h"
+#include "../settings/SettingsActivity.h"
+#include "../settings/TextSettingsActivity.h"
 #include "BookmarkEntry.h"
 #include "CrossPointSettings.h"
 #include "CrossPointState.h"
@@ -33,6 +35,7 @@
 #include "QrDisplayActivity.h"
 #include "ReaderUtils.h"
 #include "RecentBooksStore.h"
+#include "SdCardFontSystem.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
 #include "util/BookmarkUtil.h"
@@ -563,8 +566,13 @@ void EpubReaderActivity::loop() {
     return;
   }
 
+  /**/
+
   if (ReaderUtils::handleBackNavigation(mappedInput, activityManager, epub ? epub->getPath().c_str() : "",
-                                        {this, [](void* ctx) { static_cast<EpubReaderActivity*>(ctx)->onGoHome(); }})) {
+                                        {this, [](void* ctx) { 
+                                          static_cast<EpubReaderActivity*>(ctx)->onGoHome(); 
+                                        }})) 
+  {                                        
     return;
   }
 
@@ -880,6 +888,19 @@ void EpubReaderActivity::onReaderMenuConfirm(EpubReaderMenuActivity::MenuAction 
     }
     case EpubReaderMenuActivity::MenuAction::TOGGLE_BOOKMARK: {
       addBookmark();
+      break;
+    }
+    case EpubReaderMenuActivity::MenuAction::TEXT_SETTINGS: {
+      startActivityForResult(
+        std::make_unique<TextSettingsActivity>(renderer, mappedInput, &sdFontSystem.registry(),
+                                              TextSettingsActivity::Tab::Family),
+                            [this](const ActivityResult& result) {
+                              RenderLock lock(*this);
+                              SETTINGS.saveToFile();
+                              requestUpdate();
+                              section.reset();
+                            }
+       );
       break;
     }
   }
